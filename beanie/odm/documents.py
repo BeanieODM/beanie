@@ -183,6 +183,14 @@ class Document(
     # Database
     _database_major_version: ClassVar[int] = 4
 
+    @classmethod
+    def __pydantic_init_subclass__(cls, **kwargs: Any) -> None:
+        # Pydantic-generated generic specializations inherit their origin's
+        # settings unless they are explicitly initialized.
+        if cls.__pydantic_generic_metadata__["origin"] is None:
+            cls._document_settings = None
+        super().__pydantic_init_subclass__(**kwargs)
+
     def __init__(self, *args: Any, **kwargs: Any) -> None:
         super().__init__(*args, **kwargs)
         self.get_pymongo_collection()
