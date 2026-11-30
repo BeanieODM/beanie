@@ -1,4 +1,9 @@
-from beanie import Link
+from typing import Generic, TypeVar
+
+import pytest
+
+from beanie import Document, Link, init_beanie
+from beanie.exceptions import CollectionWasNotInitialized
 from tests.odm.models import (
     Bicycle,
     BicycleWithCustomClassId,
@@ -96,6 +101,52 @@ class TestInheritance:
         for e in (bicycle_1, bicycle_2, bike_1, car_1, car_2, bus_1, bus_2):
             assert isinstance(e, Vehicle)
             await e.delete()
+
+    async def test_unregistered_subclass(self, db):
+        class PartialRegistrationRoot(Document):
+            name: str
+
+            class Settings:
+                is_root = True
+
+        class RegisteredChild(PartialRegistrationRoot):
+            pass
+
+        class UnregisteredChild(PartialRegistrationRoot):
+            pass
+
+        await init_beanie(database=db, document_models=[RegisteredChild])
+        collection = PartialRegistrationRoot.get_pymongo_collection()
+
+        try:
+            root = await PartialRegistrationRoot(name="root").insert()
+            child = await RegisteredChild(name="registered").insert()
+            assert await PartialRegistrationRoot.get(root.id) == root
+            assert await RegisteredChild.get(child.id) == child
+
+            with pytest.raises(CollectionWasNotInitialized):
+                await UnregisteredChild(name="unregistered").insert()
+
+            with pytest.raises(CollectionWasNotInitialized):
+                await UnregisteredChild.find_one()
+
+            assert await collection.count_documents({}) == 2
+        finally:
+            await db.drop_collection(collection.name)
+
+    async def test_parameterized_document_uses_registered_origin(self, db):
+        T = TypeVar("T")
+
+        class Box(Document, Generic[T]):
+            item: T
+
+        int_box = Box[int]
+        await init_beanie(database=db, document_models=[Box])
+        assert int_box(item=1).get_collection_name() == "Box"
+
+        await init_beanie(database=db, document_models=[int_box])
+        assert int_box.get_collection_name() == int_box.__name__
+        assert Box.get_collection_name() == "Box"
 
     async def test_links(self, db):
         car_1 = await Car(color="grey", body="sedan", fuel="gasoline").insert()
