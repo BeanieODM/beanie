@@ -32,6 +32,9 @@ def test_gt():
     q = GT("integer", 1)
     assert q == {"integer": {"$gt": 1}}
 
+    q = Sample.integer > Sample.nested.integer
+    assert q == {"$expr": {"$gt": ["$integer", "$nested.integer"]}}
+
 
 def test_gte():
     q = Sample.integer >= 1
@@ -42,6 +45,9 @@ def test_gte():
 
     q = GTE("integer", 1)
     assert q == {"integer": {"$gte": 1}}
+
+    q = Sample.integer >= Sample.increment
+    assert q == {"$expr": {"$gte": ["$integer", "$increment"]}}
 
 
 def test_in():
@@ -62,6 +68,9 @@ def test_lt():
     q = LT("integer", 1)
     assert q == {"integer": {"$lt": 1}}
 
+    q = Sample.string < "increment"
+    assert q == {"string": {"$lt": "increment"}}
+
 
 def test_lte():
     q = Sample.integer <= 1
@@ -72,6 +81,9 @@ def test_lte():
 
     q = LTE("integer", 1)
     assert q == {"integer": {"$lte": 1}}
+
+    q = Sample.integer <= Sample.increment
+    assert q == {"$expr": {"$lte": ["$integer", "$increment"]}}
 
 
 def test_ne():

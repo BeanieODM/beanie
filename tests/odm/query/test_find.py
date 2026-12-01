@@ -59,6 +59,26 @@ async def test_find_many(preset_documents):
     assert len_result == len(result)
 
 
+async def test_find_many_with_field_comparison(sample_doc_not_saved):
+    inserted = await Sample.insert_many(
+        [
+            sample_doc_not_saved.model_copy(
+                update={"integer": 2, "increment": increment}
+            )
+            for increment in (3, 1, 2)
+        ]
+    )
+    less_than_id, greater_than_id, _ = inserted.inserted_ids
+
+    scalar_matches = await Sample.find_many(Sample.increment < 2).to_list()
+    assert [sample.id for sample in scalar_matches] == [greater_than_id]
+
+    field_matches = await Sample.find_many(
+        Sample.integer < Sample.increment
+    ).to_list()
+    assert [sample.id for sample in field_matches] == [less_than_id]
+
+
 async def test_find_many_skip(preset_documents):
     q = Sample.find_many(Sample.integer > 1, skip=2)
     assert q.skip_number == 2

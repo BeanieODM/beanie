@@ -30,9 +30,11 @@ from beanie.odm.operators.find.comparison import (
     LT,
     LTE,
     NE,
+    BaseFindComparisonOperator,
     Eq,
     In,
 )
+from beanie.odm.operators.find.evaluation import Expr
 from beanie.odm.registry import DocsRegistry
 from beanie.odm.utils.parsing import parse_obj
 from beanie.odm.utils.pydantic import get_model_fields
@@ -314,16 +316,16 @@ class ExpressionField(str):
         return Eq(field=self, other=other)
 
     def __gt__(self, other):
-        return GT(field=self, other=other)
+        return _compare_fields(GT, self, other)
 
     def __ge__(self, other):
-        return GTE(field=self, other=other)
+        return _compare_fields(GTE, self, other)
 
     def __lt__(self, other):
-        return LT(field=self, other=other)
+        return _compare_fields(LT, self, other)
 
     def __le__(self, other):
-        return LTE(field=self, other=other)
+        return _compare_fields(LTE, self, other)
 
     def __ne__(self, other):
         return NE(field=self, other=other)
@@ -339,6 +341,16 @@ class ExpressionField(str):
 
     def __deepcopy__(self, memo):
         return self
+
+
+def _compare_fields(
+    operator: type[BaseFindComparisonOperator],
+    field: ExpressionField,
+    other: Any,
+) -> BaseFindComparisonOperator | Expr:
+    if isinstance(other, ExpressionField):
+        return Expr({operator.operator: [f"${field}", f"${other}"]})
+    return operator(field=field, other=other)
 
 
 class DeleteRules(str, Enum):
