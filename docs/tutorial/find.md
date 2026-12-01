@@ -42,6 +42,9 @@ products = await Product.find(Product.price < 10).to_list()
 ```
 
 This is supported for the following operators: `==`, `>`, `>=`, `<`, `<=`, `!=`.
+You can also use `<`, `<=`, `>`, and `>=` to compare two field values in the same document.
+For example, `Budget.find(Budget.spent > Budget.limit)` finds budgets whose spending exceeds their limit.
+
 Other MongoDB query operators can be used with the included wrappers. 
 For example, the `$in` operator can be used as follows:
 
