@@ -1,6 +1,7 @@
-from beanie import Document
 from bson import ObjectId
 from pydantic import BaseModel
+
+from beanie import Document
 
 
 class SubDocument(BaseModel):
