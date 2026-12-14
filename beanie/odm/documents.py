@@ -13,7 +13,7 @@ from typing import (
 from uuid import UUID, uuid4
 
 from bson import DBRef
-from lazy_model import LazyModel
+from lazy_model import NAO, LazyModel
 from pydantic import (
     ConfigDict,
     Field,
@@ -186,6 +186,18 @@ class Document(
     def __init__(self, *args: Any, **kwargs: Any) -> None:
         super().__init__(*args, **kwargs)
         self.get_pymongo_collection()
+
+    def _parse_lazy_fields(self) -> None:
+        if any(value is NAO for value in self.__dict__.values()):
+            self.parse_store()
+
+    def model_dump(self, *args: Any, **kwargs: Any) -> dict[str, Any]:
+        self._parse_lazy_fields()
+        return super().model_dump(*args, **kwargs)
+
+    def model_dump_json(self, *args: Any, **kwargs: Any) -> str:
+        self._parse_lazy_fields()
+        return super().model_dump_json(*args, **kwargs)
 
     @classmethod
     def _fill_back_refs(cls, values):
