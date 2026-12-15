@@ -1,14 +1,17 @@
+from collections.abc import Mapping
+from typing import Any
+
 from beanie.odm.operators.update import BaseUpdateOperator
 
 
 class BaseUpdateArrayOperator(BaseUpdateOperator):
     operator = ""
 
-    def __init__(self, expression):
+    def __init__(self, expression: Mapping[Any, Any]) -> None:
         self.expression = expression
 
     @property
-    def query(self):
+    def query(self) -> Mapping[str, Any]:
         return {self.operator: self.expression}
 
 
